@@ -1,0 +1,43 @@
+\chapter{Introducción}
+
+\section{Antecedentes}
+
+\section{Planteamiento del problema}
+
+La industria química y farmacéutica enfrenta un gran desafío en la seguridad de sus procesos: la manipulación manual de sustancias peligrosas para el humano. Aunque existen protocolos de seguridad estrictos, la interacción humana directa con reactivos químicos es una fuente enorme de riesgos y accidentes. Según estadísticas recientes sobre seguridad en laboratorios, un gran porcentaje de accidentes se atribuye a errores humanos durante el trasvasado y la manipulación de líquidos, lo que genera un riesgo inminente a los operarios a riesgos de quemaduras químicas, inhalación de vapores tóxicos y contacto con agentes biológicos. [pag biosero]
+
+La automatización mediante el uso de robots surge como una solución necesaria para reducir y eliminar estos riesgos. Sin embargo, el uso de robots en entornos no organizados, como mesas de laboratorio desordenadas o con varios tipos de materiales, presentan una limitante técnica significativa, la percepción visual de objetos transparentes. La mayoría de los sistemas de visión artificial convencionales, incluidos los sensores de profundidad fallan al detectar vidriera en laboratorios, como matraces, vasos de precipitado, tubos de ensayo entre otros. En la percepción robótica, la luz atraviesa o se refracta en superficies transparentes, generando ruido o datos incorrectos en los mapas de profundidad, lo que impide que el robot calcule la posición correcta del objeto para su manipulación y agarre. [robotic][segmenting]
+
+Los algoritmos de detección de objetos en tiempo real como YOLO han revolucionado la visión por computadora. Existe una brecha en la literatura respecto al rendimiento comparativo ente sus versiones YOLO v8 y YOLO v11 en las tareas de alta precisión con objetos transparentes. La falta de un sistema de visión que una de una forma eficiente la detección correcta de vidriería con una estimación de coordenadas espaciales precisas, de bajo consumo computacional y energético y, en tiempo real limita la integración de robots asistentes en laboratorios pequeños y medianos. 
+
+\section{Justificación}
+La modernización de los entornos de laboratorio es una necesidad grande debido a los riesgos que siempre se encuentran presentes durante la manipulación de sustancias químicas y la manipulación de equipos sensibles. Los laboratorios tradicionales enfrentan desafíos grandes, desde una baja eficiencia operativa y un monitoreo inadecuado de los peligros que pudieran suceder, lo que resulta en una dependencia excesiva en procesos manuales que son propensos a errores. Aunque existen mejoras en infraestructura, los accidentes como incendios o exposiciones a materiales peligrosos aun ocurren, causando daños materiales y riesgos graves para el personal.  
+
+La implementación de sistemas inteligentes no solo mejora la eficiencia de la gestión, si no que optimiza y mejora la toma de decisiones de seguridad mediante enfoques basados en datos, atacando las limitaciones del monitoreo humano. Por esto, desarrollar un sistema de visión capaz de guiar la detección, clasificación y localización de materiales es un paso esencial para mitigar riesgos laborales y avanzar hacia el mundo de laboratorios inteligentes e interconectados.  [Desing] [Intelligen]
+
+El principal obstáculo para la automatización de laboratorios es la naturaleza del material de los materiales de laboratorio, en su mayoría vidrio. Los objetos transparentes representan un caso extremo y complicado en la visión por computadora y la visión estéreo. La Luz interactúa con estas superficies y genera reflexión y refracción, lo que altera los principios operativos de la mayoría de los sensores de profundidad activos estándar, dando como resultado aproximaciones ruidosas y distorsionadas de la superficie del objeto.  
+
+Los algoritmos de visión estereo comunes carecen de conocimiento de transparencia, lo que genera estimaciones erróneas basadas en la transmisión de luz del fondo en lugar de la superficie del objeto. Esto hace que los métodos tradicionales fallen al intentar localizar la posición precisa del objeto. Por esto se requiere el uso de técnicas de visión estereoscópicas pasivas para determinar la posición correcta. [ASGrasp][Transparent 1 y 2] [Learnig]
+
+Para abordar la detección en tiempo real requerida para un sistema de brazo robótico, la elección de la arquitectura neuronal es muy importante. Existen modelos basados en Transformers como (DETR) que ofrecen alta precisión, estos suelen tener costos computacionales elevados y convergencia lenta, lo que los hace inadecuados para aplicaciones de tiempo real. 
+
+Los detectores de una sola etapa, específicamente de la familia YOLO, son la opción preferente para aplicaciones industriales debido a su capacidad de procesar imágenes completas en una sola etapa, dando un equilibro mejor entre velocidad y precisión. En esta tesis, la comparación de YOLO v8 y v11 es importante, porque la evolución de estos modelos busca optimizar la eficiente en dispositivos de recursos limitados, un requisito importante para el desarrollo de sistemas robóticos autónomos en tiempo real. [ comprensive]
+
+\section{Objetivos}
+
+\subsection{Objetivos generales}
+
+Desarrollar e implementar un sistema de visión estereoscópica basado en redes neuronales convolucionales para la detección, clasificación y localización en un espacio tridimensional de materiales de laboratorio quimico, evaluando la precisión, velocidad de convergencia, costo computacional y precisición en calculo espacial. \textcolor{red}{necesitamos revisar su objetivo, este sería uno particular}
+\subsection{Objetivos particulares}
+
+\begin{enumerate}
+    \item
+\end{enumerate}
+
+
+\section{Metodología}
+
+\section{Estructura de tesis}
+
+
+

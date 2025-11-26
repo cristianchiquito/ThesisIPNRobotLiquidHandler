@@ -1,4 +1,4 @@
-\documentclass[12pt]{article} 
+\documentclass[12pt]{report} 
 \usepackage[spanish]{babel}
 \usepackage{lmodern}
 \usepackage{xcolor}
@@ -10,6 +10,8 @@
 \usepackage[absolute,overlay]{textpos} % In your preamble
 \usepackage{amsmath}
 \usepackage{amssymb}
+\usepackage[utf8]{inputenc}
+
 
 \geometry{
   letterpaper,
@@ -19,22 +21,19 @@
   bottom=2.54cm
 }
 
+
 \begin{document}
 
-\input{Portada/Politécnico}
+\include{Escrito/Portada/Politécnico}
+\tableofcontents 
 
-\input{Capítulo 1 (Antecedentes)/Antecedentes}
+\newpage
 
-\input{Capítulo 2 (Marco teórico)/Marco teórico}
+\include{Escrito/Capítulo 1 (Introducción)/Introducción}
+\include{Escrito/Capítulo 2 (Marco teórico)/Marco teórico}
+\newpage
 
-\input{Capítulo 3 (Desarrollo)/Desarrollo}
 
-\input{Capítulo 4 (Resultados)/Resultados}
-
-\input{Conclusiones/Conclusiones}
-
-\input{Referencias bibliográficas/Bibliografía}
-
-\input{Anexo/Anexo}
 
 \end{document}
+
