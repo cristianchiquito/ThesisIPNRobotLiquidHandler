@@ -1,0 +1,6 @@
+#This is my first .gitignore
+#So... I'm going to write it really simple
+
+Programas/Python/YOLO1 Scratch in Bash/data/
+Programas/Python/YOLO1 Scratch in Bash/venv/
+Programas/Python/YOLO1 Scratch in Bash/__pycache__/
