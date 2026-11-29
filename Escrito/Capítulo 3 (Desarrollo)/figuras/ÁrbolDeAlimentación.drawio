@@ -78,17 +78,6 @@
             <mxPoint x="450" y="450" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="gr2w5wWNxwmec2meeQyw-8" edge="1" parent="1" source="SliN3XqS_j4L54flv3Fo-6" style="endArrow=classic;html=1;rounded=0;defaultLabelBackgroundColor=page;labelPadding=0 4;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="SliN3XqS_j4L54flv3Fo-2" value="">
-          <mxGeometry height="50" relative="1" width="50" x="-0.3018" as="geometry">
-            <Array as="points">
-              <mxPoint x="550" y="470" />
-              <mxPoint x="550" y="110" />
-              <mxPoint x="460" y="110" />
-            </Array>
-            <mxPoint x="400" y="500" as="sourcePoint" />
-            <mxPoint x="450" y="450" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
         <mxCell id="gr2w5wWNxwmec2meeQyw-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="12V" vertex="1">
           <mxGeometry height="30" width="60" x="280" y="150" as="geometry" />
         </mxCell>
