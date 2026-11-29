@@ -4,3 +4,28 @@
 Programas/Python/YOLO1 Scratch in Bash/data/
 Programas/Python/YOLO1 Scratch in Bash/venv/
 Programas/Python/YOLO1 Scratch in Bash/__pycache__/
+
+# LaTeX (Escrito)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+
+# Compilados y caché (Programas / CAD / Python)
+*.o
+*.elf
+*.bin
+*.hex
+__pycache__/
+*.pyc
+*~

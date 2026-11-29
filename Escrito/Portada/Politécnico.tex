@@ -1,41 +1,50 @@
+\definecolor{ipnguinda}{HTML}{6C1D45}
+
 \begin{titlepage}
   \thispagestyle{empty}
 
+  % Logos y línea vertical izquierda (coordenadas absolutas de página)
+  \begin{tikzpicture}[remember picture, overlay]
+    % Logo IPN arriba a la izquierda
+    \node[anchor=north west] at ([xshift=1.8cm, yshift=-1.8cm]current page.north west) {
+      \includegraphics[width=2.6cm]{Portada/Imágenes/LogoIPN-removebg-preview.png}
+    };
 
-\begin{textblock*}{4cm}(0.5cm,2cm)
-    \includegraphics[width=4cm]{Portada/Imágenes/LogoIPN-removebg-preview.png}
-\end{textblock*}
+    % Línea vertical institucional
+    \draw[color=ipnguinda, line width=2.5pt]
+      ([xshift=3.1cm, yshift=-5.8cm]current page.north west) --
+      ([xshift=3.1cm, yshift=5.2cm]current page.south west);
 
-\begin{tikzpicture}[overlay]
-\fill[magenta](-1.5, -22.5) rectangle(2,-4);
-\end{tikzpicture}
+    % Logo ESIME abajo a la izquierda
+    \node[anchor=south west] at ([xshift=1.6cm, yshift=1.8cm]current page.south west) {
+      \includegraphics[width=3.0cm]{Portada/Imágenes/logo.jpeg}
+    };
+  \end{tikzpicture}
 
-  % Crea una caja de 50% del ancho del texto y la coloca a la derecha
-  \noindent\hfill
-  \begin{minipage}{0.8\textwidth}
-    \centering % Centra dentro de esa mitad derecha
+  % Bloque principal de texto a la derecha
+  \noindent\hspace*{3.4cm}
+  \begin{minipage}[c][0.92\textheight][s]{0.76\textwidth}
+    \centering
 
-    {\color{red}\rule{\textwidth}{1pt}}\\[5mm]
-    {\huge\bfseries Proyecto Teminal}\\[4mm]
-    {\color{red}\rule{\textwidth}{1pt}}\\[7mm]
+    {\Large\bfseries INSTITUTO POLITÉCNICO NACIONAL}\\[3mm]
+    {\large\bfseries ESCUELA SUPERIOR DE INGENIERÍA\\ MECÁNICA Y ELÉCTRICA}\\[2mm]
+    {\normalsize UNIDAD PROFESIONAL ADOLFO LÓPEZ MATEOS}\\[20mm]
 
-    {\huge Identificación de Material de Laboratorio en Aplicaciones de Robótica}\\[15mm]
+    {\Large\bfseries Identificación de Material de Laboratorio en\\ Aplicaciones de Robótica}\\[22mm]
 
-    \large Segovia Ortuño Cristian Omar\\
-    \texttt{csegoviao2100@alumno.ipn.mx}\\[8mm]
+    {\Large\bfseries TESIS}\\[5mm]
+    {\normalsize para obtener el título de}\\[5mm]
+    {\large\bfseries INGENIERO EN COMUNICACIONES Y ELECTRÓNICA}\\[18mm]
 
-    \large  José Abraham Vega Vázquez\\
-    \texttt{jvegav1800@alumno.ipn.mx}\\[8mm]
+    {\normalsize\bfseries PRESENTA}\\[4mm]
+    {\large Cristian Omar Segovia Ortuño}\\[18mm]
 
+    {\normalsize Asesor:}\\[3mm]
+    {\large Dr. Ricardo Tapia Herrera}
 
-    \large\textbf{Asesor:}\\
-    Dr. Ricardo Tapia Herrera\\[12mm]
-    
-    \large\textbf{Ingeniería en Comunicaciones y Electrónica}\\[8mm]
+    \vfill
 
-    \includegraphics[width=5cm]{Portada/Imágenes/logo.jpeg}\\[10mm]
-
-    Ciudad de México, \today
+    {\normalsize Ciudad de México, diciembre de 2026}
   \end{minipage}
 
 \end{titlepage}
