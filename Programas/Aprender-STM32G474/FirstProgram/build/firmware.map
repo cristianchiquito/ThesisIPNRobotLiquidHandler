@@ -1,0 +1,379 @@
+
+Merging object attributes
+
+
+There are no discarded input sections
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+FLASH            0x08000000         0x00080000         xr
+RAM              0x20000000         0x00020000         xrw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+
+.text           0x08000000      0xf10
+ *(.isr_vector)
+ .isr_vector    0x08000000       0xdc build/main.o
+                0x08000000                vector_table
+ *(.text)
+ .text          0x080000dc       0xcc build/adc_conf.o
+                0x080000dc                adc_conf
+ .text          0x080001a8       0x44 build/angle_pid.o
+                0x080001a8                angle_pid
+ .text          0x080001ec       0x6c build/ClocksConf.o
+                0x080001ec                clocks_conf
+ .text          0x08000258       0x1c build/crc_conf.o
+                0x08000258                crc_conf
+ .text          0x08000274       0x30 build/encoder_cal.o
+                0x08000274                encoder_cal
+ .text          0x080002a4      0x1cc build/foc_math.o
+                0x080002a4                foc_math
+ .text          0x08000470       0xdc build/gpio_conf.o
+                0x08000470                gpio_conf
+ .text          0x0800054c       0x20 build/I2C_conf.o
+                0x0800054c                I2C_conf
+ .text          0x0800056c      0x14c build/i2c_dma.o
+                0x0800056c                i2c_dma_conf
+                0x0800059e                i2c_process_dma
+                0x0800063e                i2c_read_blocking
+ .text          0x080006b8       0x64 build/i2c_read_angle.o
+                0x080006b8                i2c_read_angle
+ .text          0x0800071c      0x3b0 build/main.o
+                0x0800071c                Reset_Handler
+                0x0800088c                ADC1_2_IRQHandler
+                0x080009cc                USART2_IRQHandler
+                0x08000a1c                Default_Handler
+ .text          0x08000acc       0x5c build/measure_velocity.o
+                0x08000acc                measure_velocity
+ .text          0x08000b28      0x1cc build/PLL.o
+                0x08000b28                pll_170
+ .text          0x08000cf4       0x80 build/polinomial.o
+                0x08000cf4                generate_trajectory
+ .text          0x08000d74       0x3c build/read_adc.o
+                0x08000d74                read_adc
+ .text          0x08000db0       0xa4 build/timer_conf.o
+                0x08000db0                timer_conf
+ .text          0x08000e54       0x44 build/usart_conf.o
+                0x08000e54                usart_conf
+ .text          0x08000e98       0x78 build/velocity_pi.o
+                0x08000e98                velocity_pi
+ *(.rodata)
+
+.glue_7         0x08000f10        0x0
+ .glue_7        0x08000f10        0x0 linker stubs
+
+.glue_7t        0x08000f10        0x0
+ .glue_7t       0x08000f10        0x0 linker stubs
+
+.vfp11_veneer   0x08000f10        0x0
+ .vfp11_veneer  0x08000f10        0x0 linker stubs
+
+.v4_bx          0x08000f10        0x0
+ .v4_bx         0x08000f10        0x0 linker stubs
+
+.iplt           0x08000f10        0x0
+ .iplt          0x08000f10        0x0 build/angle_pid.o
+
+.rel.dyn        0x08000f10        0x0
+ .rel.iplt      0x08000f10        0x0 build/angle_pid.o
+
+.data           0x20000000       0x5c load address 0x08000f10
+ *(.data)
+ .data          0x20000000        0x0 build/adc_conf.o
+ .data          0x20000000        0xc build/angle_pid.o
+                0x20000000                angulo_ref
+                0x20000004                Kp_angulo
+                0x20000008                Kd_angulo
+ .data          0x2000000c        0x0 build/ClocksConf.o
+ .data          0x2000000c        0x0 build/crc_conf.o
+ .data          0x2000000c        0x0 build/encoder_cal.o
+ .data          0x2000000c       0x20 build/foc_math.o
+                0x2000000c                id_medido
+                0x20000010                iq_medido
+                0x20000014                vq_salida
+                0x20000018                vd_salida
+                0x2000001c                iq_int
+                0x20000020                id_int
+                0x20000024                iq_filtrado
+                0x20000028                id_filtrado
+ .data          0x2000002c        0x0 build/gpio_conf.o
+ .data          0x2000002c        0x0 build/I2C_conf.o
+ .data          0x2000002c        0x0 build/i2c_dma.o
+ .data          0x2000002c        0x0 build/i2c_read_angle.o
+ .data          0x2000002c        0x0 build/main.o
+ .data          0x2000002c        0xc build/measure_velocity.o
+                0x2000002c                velocidad
+                0x20000030                posicion_anterior
+                0x20000034                velocidad_filtrada
+ .data          0x20000038        0x0 build/PLL.o
+ .data          0x20000038       0x10 build/polinomial.o
+                0x20000038                traj_step
+                0x2000003c                traj_duration
+                0x20000040                traj_start
+                0x20000044                traj_delta
+ .data          0x20000048        0x0 build/read_adc.o
+ .data          0x20000048        0x0 build/timer_conf.o
+ .data          0x20000048        0x0 build/usart_conf.o
+ .data          0x20000048       0x14 build/velocity_pi.o
+                0x20000048                velocidad_ref
+                0x2000004c                Kp_vel
+                0x20000050                Ki_vel
+                0x20000054                integral_vel
+                0x20000058                iq_ref
+
+.igot.plt       0x2000005c        0x0 load address 0x08000f6c
+ .igot.plt      0x2000005c        0x0 build/angle_pid.o
+
+.bss            0x2000005c    0x1214c load address 0x08000f6c
+                0x2000005c                        . = ALIGN (0x4)
+                0x2000005c                        _sbss = .
+ *(.bss)
+ .bss           0x2000005c        0x0 build/adc_conf.o
+ .bss           0x2000005c        0x0 build/angle_pid.o
+ .bss           0x2000005c        0x0 build/ClocksConf.o
+ .bss           0x2000005c        0x0 build/crc_conf.o
+ .bss           0x2000005c        0x0 build/encoder_cal.o
+ .bss           0x2000005c        0x0 build/foc_math.o
+ .bss           0x2000005c        0x0 build/gpio_conf.o
+ .bss           0x2000005c        0x0 build/I2C_conf.o
+ .bss           0x2000005c        0x8 build/i2c_dma.o
+                0x2000005c                i2c_dma_buffer
+                0x20000060                i2c_state
+ .bss           0x20000064        0x0 build/i2c_read_angle.o
+ .bss           0x20000064    0x12144 build/main.o
+                0x20000064                encoder_offset_val
+                0x20000068                sample_index
+                0x2000006c                capture_done
+                0x20000070                buffer_phase_a
+                0x20002070                buffer_phase_b
+                0x20004070                buffer_phase_c
+                0x20006070                buffer_id
+                0x20008070                buffer_iq
+                0x2000a070                buffer_encoder
+                0x2000c070                buffer_velocidad
+                0x2000e070                buffer_iq_ref
+                0x20010070                buffer_velocidad_ref
+                0x20012070                delay_counter
+                0x20012074                angulo_anterior
+                0x20012078                velocidad_guardada
+                0x2001207c                loop_counter
+                0x20012080                uart_acc
+                0x20012084                uart_sign
+                0x20012088                total_turns
+                0x2001208c                prev_angle
+                0x20012090                angulo_absoluto
+                0x20012094                uart_temp_target
+                0x20012098                modbus_rx_buffer
+                0x20012198                modbus_rx_index
+                0x2001219c                modbus_frame_ready
+                0x200121a0                modbus_rx_length
+                0x200121a4                i2c_angle_raw
+ .bss           0x200121a8        0x0 build/measure_velocity.o
+ .bss           0x200121a8        0x0 build/PLL.o
+ .bss           0x200121a8        0x0 build/polinomial.o
+ .bss           0x200121a8        0x0 build/read_adc.o
+ .bss           0x200121a8        0x0 build/timer_conf.o
+ .bss           0x200121a8        0x0 build/usart_conf.o
+ .bss           0x200121a8        0x0 build/velocity_pi.o
+ *(.bss*)
+ *(COMMON)
+                0x200121a8                        . = ALIGN (0x4)
+                0x200121a8                        _ebss = .
+LOAD build/adc_conf.o
+LOAD build/angle_pid.o
+LOAD build/ClocksConf.o
+LOAD build/crc_conf.o
+LOAD build/encoder_cal.o
+LOAD build/foc_math.o
+LOAD build/gpio_conf.o
+LOAD build/I2C_conf.o
+LOAD build/i2c_dma.o
+LOAD build/i2c_read_angle.o
+LOAD build/main.o
+LOAD build/measure_velocity.o
+LOAD build/PLL.o
+LOAD build/polinomial.o
+LOAD build/read_adc.o
+LOAD build/timer_conf.o
+LOAD build/usart_conf.o
+LOAD build/velocity_pi.o
+OUTPUT(build/firmware.elf elf32-littlearm)
+LOAD linker stubs
+
+.ARM.attributes
+                0x00000000       0x25
+ .ARM.attributes
+                0x00000000       0x21 build/adc_conf.o
+ .ARM.attributes
+                0x00000021       0x21 build/angle_pid.o
+ .ARM.attributes
+                0x00000042       0x21 build/ClocksConf.o
+ .ARM.attributes
+                0x00000063       0x21 build/crc_conf.o
+ .ARM.attributes
+                0x00000084       0x21 build/encoder_cal.o
+ .ARM.attributes
+                0x000000a5       0x21 build/foc_math.o
+ .ARM.attributes
+                0x000000c6       0x21 build/gpio_conf.o
+ .ARM.attributes
+                0x000000e7       0x21 build/I2C_conf.o
+ .ARM.attributes
+                0x00000108       0x21 build/i2c_dma.o
+ .ARM.attributes
+                0x00000129       0x21 build/i2c_read_angle.o
+ .ARM.attributes
+                0x0000014a       0x25 build/main.o
+ .ARM.attributes
+                0x0000016f       0x21 build/measure_velocity.o
+ .ARM.attributes
+                0x00000190       0x21 build/PLL.o
+ .ARM.attributes
+                0x000001b1       0x21 build/polinomial.o
+ .ARM.attributes
+                0x000001d2       0x21 build/read_adc.o
+ .ARM.attributes
+                0x000001f3       0x21 build/timer_conf.o
+ .ARM.attributes
+                0x00000214       0x21 build/usart_conf.o
+ .ARM.attributes
+                0x00000235       0x21 build/velocity_pi.o
+
+.debug_line     0x00000000      0x8fc
+ .debug_line    0x00000000       0x88 build/adc_conf.o
+ .debug_line    0x00000088       0x56 build/angle_pid.o
+ .debug_line    0x000000de       0x5b build/ClocksConf.o
+ .debug_line    0x00000139       0x3f build/crc_conf.o
+ .debug_line    0x00000178       0x4e build/encoder_cal.o
+ .debug_line    0x000001c6       0xe6 build/foc_math.o
+ .debug_line    0x000002ac       0x81 build/gpio_conf.o
+ .debug_line    0x0000032d       0x46 build/I2C_conf.o
+ .debug_line    0x00000373       0xc4 build/i2c_dma.o
+ .debug_line    0x00000437       0x67 build/i2c_read_angle.o
+ .debug_line    0x0000049e      0x1b3 build/main.o
+ .debug_line    0x00000651       0x5f build/measure_velocity.o
+ .debug_line    0x000006b0       0x68 build/PLL.o
+ .debug_line    0x00000718       0x63 build/polinomial.o
+ .debug_line    0x0000077b       0x4d build/read_adc.o
+ .debug_line    0x000007c8       0x73 build/timer_conf.o
+ .debug_line    0x0000083b       0x53 build/usart_conf.o
+ .debug_line    0x0000088e       0x6e build/velocity_pi.o
+
+.debug_info     0x00000000      0x3f2
+ .debug_info    0x00000000       0x35 build/adc_conf.o
+ .debug_info    0x00000035       0x35 build/angle_pid.o
+ .debug_info    0x0000006a       0x35 build/ClocksConf.o
+ .debug_info    0x0000009f       0x35 build/crc_conf.o
+ .debug_info    0x000000d4       0x35 build/encoder_cal.o
+ .debug_info    0x00000109       0x35 build/foc_math.o
+ .debug_info    0x0000013e       0x35 build/gpio_conf.o
+ .debug_info    0x00000173       0x35 build/I2C_conf.o
+ .debug_info    0x000001a8       0x51 build/i2c_dma.o
+ .debug_info    0x000001f9       0x35 build/i2c_read_angle.o
+ .debug_info    0x0000022e       0x51 build/main.o
+ .debug_info    0x0000027f       0x35 build/measure_velocity.o
+ .debug_info    0x000002b4       0x35 build/PLL.o
+ .debug_info    0x000002e9       0x35 build/polinomial.o
+ .debug_info    0x0000031e       0x35 build/read_adc.o
+ .debug_info    0x00000353       0x35 build/timer_conf.o
+ .debug_info    0x00000388       0x35 build/usart_conf.o
+ .debug_info    0x000003bd       0x35 build/velocity_pi.o
+
+.debug_abbrev   0x00000000      0x252
+ .debug_abbrev  0x00000000       0x21 build/adc_conf.o
+ .debug_abbrev  0x00000021       0x21 build/angle_pid.o
+ .debug_abbrev  0x00000042       0x21 build/ClocksConf.o
+ .debug_abbrev  0x00000063       0x21 build/crc_conf.o
+ .debug_abbrev  0x00000084       0x21 build/encoder_cal.o
+ .debug_abbrev  0x000000a5       0x21 build/foc_math.o
+ .debug_abbrev  0x000000c6       0x21 build/gpio_conf.o
+ .debug_abbrev  0x000000e7       0x21 build/I2C_conf.o
+ .debug_abbrev  0x00000108       0x21 build/i2c_dma.o
+ .debug_abbrev  0x00000129       0x21 build/i2c_read_angle.o
+ .debug_abbrev  0x0000014a       0x21 build/main.o
+ .debug_abbrev  0x0000016b       0x21 build/measure_velocity.o
+ .debug_abbrev  0x0000018c       0x21 build/PLL.o
+ .debug_abbrev  0x000001ad       0x21 build/polinomial.o
+ .debug_abbrev  0x000001ce       0x21 build/read_adc.o
+ .debug_abbrev  0x000001ef       0x21 build/timer_conf.o
+ .debug_abbrev  0x00000210       0x21 build/usart_conf.o
+ .debug_abbrev  0x00000231       0x21 build/velocity_pi.o
+
+.debug_aranges  0x00000000      0x240
+ .debug_aranges
+                0x00000000       0x20 build/adc_conf.o
+ .debug_aranges
+                0x00000020       0x20 build/angle_pid.o
+ .debug_aranges
+                0x00000040       0x20 build/ClocksConf.o
+ .debug_aranges
+                0x00000060       0x20 build/crc_conf.o
+ .debug_aranges
+                0x00000080       0x20 build/encoder_cal.o
+ .debug_aranges
+                0x000000a0       0x20 build/foc_math.o
+ .debug_aranges
+                0x000000c0       0x20 build/gpio_conf.o
+ .debug_aranges
+                0x000000e0       0x20 build/I2C_conf.o
+ .debug_aranges
+                0x00000100       0x20 build/i2c_dma.o
+ .debug_aranges
+                0x00000120       0x20 build/i2c_read_angle.o
+ .debug_aranges
+                0x00000140       0x20 build/main.o
+ .debug_aranges
+                0x00000160       0x20 build/measure_velocity.o
+ .debug_aranges
+                0x00000180       0x20 build/PLL.o
+ .debug_aranges
+                0x000001a0       0x20 build/polinomial.o
+ .debug_aranges
+                0x000001c0       0x20 build/read_adc.o
+ .debug_aranges
+                0x000001e0       0x20 build/timer_conf.o
+ .debug_aranges
+                0x00000200       0x20 build/usart_conf.o
+ .debug_aranges
+                0x00000220       0x20 build/velocity_pi.o
+
+.debug_str      0x00000000      0x30a
+ .debug_str     0x00000000      0x30a build/adc_conf.o
+                                 0x59 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/angle_pid.o
+                                 0x6a (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/ClocksConf.o
+                                 0x9a (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/crc_conf.o
+                                 0x95 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/encoder_cal.o
+                                 0x9b (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/foc_math.o
+                                 0x95 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/gpio_conf.o
+                                 0x97 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/I2C_conf.o
+                                 0x59 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/i2c_dma.o
+                                 0xba (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/i2c_read_angle.o
+                                 0xa1 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/main.o
+                                 0xb8 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/measure_velocity.o
+                                 0x78 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/PLL.o
+                                 0x53 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/polinomial.o
+                                 0x75 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/read_adc.o
+                                 0x59 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/timer_conf.o
+                                 0x5d (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/usart_conf.o
+                                 0x99 (size before relaxing)
+ .debug_str     0x0000030a        0x0 build/velocity_pi.o
+                                 0x6e (size before relaxing)
