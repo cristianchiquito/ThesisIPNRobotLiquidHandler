@@ -1,39 +1,112 @@
-\documentclass[12pt]{report} 
-\usepackage[spanish]{babel}
-\usepackage{lmodern}
-\usepackage{xcolor}
-\usepackage{graphicx}
-\usepackage{geometry}
-\usepackage{setspace}
-\definecolor{magenta}{RGB}{128, 0, 64}
-\usepackage{tikz}
-\usepackage[absolute,overlay]{textpos} % In your preamble
-\usepackage{amsmath}
-\usepackage{amssymb}
+\documentclass[12pt,letterpaper]{report}
+
+% --- Idioma y codificación ---
 \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
 
-
+% --- Márgenes e interlineado (Estándar ESIME) ---
+\usepackage{geometry}
 \geometry{
   letterpaper,
-  left=2.54cm,
-  right=2.54cm,
-  top=2.54cm,
-  bottom=2.54cm
+  left=3.0cm,
+  right=2.5cm,
+  top=2.5cm,
+  bottom=2.5cm
+}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Matemáticas, unidades SI y tablas ---
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker = {.}, per-mode = symbol}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+% --- Gráficos, colores y portada ---
+\usepackage{xcolor}
+\definecolor{ipnguinda}{HTML}{6C1D45}
+\definecolor{magenta}{RGB}{128, 0, 64}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage[absolute,overlay]{textpos}
+
+% Rutas de imágenes (evita escribir rutas largas con espacios en \includegraphics)
+\graphicspath{
+  {Portada/Imágenes/}
+  {Preeliminares/figuras/}
+  {Capítulo 1 (Introducción)/figuras/}
+  {Capítulo 2 (Marco teórico)/figuras/}
+  {Capítulo 3 (Desarrollo)/figuras/}
+  {Capítulo 4 (Resultados)/figuras/}
+  {Anexo/figuras/}
 }
 
+% --- Bloques de código (solo para fragmentos críticos) ---
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{ipnguinda}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  captionpos=b
+}
+
+% --- Profundidad de subtítulos (habilita 1.1.1 en texto e índice) ---
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% --- Navegación PDF y enlaces (cargar siempre al final del preámbulo) ---
+\usepackage[
+  hidelinks,
+  bookmarks=true,
+  bookmarksopen=true,
+  bookmarksnumbered=true
+]{hyperref}
+
+% --- PRODUCTIVIDAD: Descomenta UNA línea para compilar solo ese capítulo ---
+% \includeonly{Capítulo 3 (Desarrollo)/Desarrollo}
+% \includeonly{Capítulo 4 (Resultados)/Resultados}
 
 \begin{document}
 
-\include{Portada/Politécnico}
-\tableofcontents 
+% ==================== PORTADA Y PRELIMINARES ====================
+\hypersetup{pageanchor=false}
+\input{Portada/Politécnico}
+\clearpage
+\hypersetup{pageanchor=true}
 
-\newpage
+\pagenumbering{roman}
+% \input{Preeliminares/Resumen}      % Descomenta cuando tengas tus archivos en Preeliminares/
 
-\include{Capítulo 1 (Introducción)/Introducción}
-\include{Capítulo 2 (Marco teórico)/Marco teórico}
-\newpage
+\tableofcontents
+\listoffigures
+\listoftables
+\cleardoublepage
 
+% ==================== CUERPO DE LA TESIS ====================
+\pagenumbering{arabic}
 
+\clearpage\input{Capítulo 1 (Introducción)/Introducción}
+\clearpage\input{Capítulo 2 (Marco teórico)/Marco teórico}
+\clearpage\input{Capítulo 3 (Desarrollo)/Desarrollo}
+\clearpage\input{Capítulo 4 (Resultados)/Resultados}
+\clearpage\input{Conclusiones/Conclusiones}
 
+% ==================== BIBLIOGRAFÍA Y ANEXOS ====================
+\clearpage
+\bibliographystyle{ieeetr}
+\bibliography{Referencias/referencias}
+
+\appendix
+\clearpage\input{Anexo/Anexos}
+%hi
 \end{document}
-

@@ -1,1 +1,89 @@
-\chapter{Desarollo}
+\chapter{Desarrollo}
+
+\section{Arquitectura general del sistema}
+% TODO: Diagrama a bloques completo (PC/UART -> STM32G474 -> Drivers/Inversor -> Motor BLDC -> Guía lineal + Encoder AS5600).
+% TODO: Requerimientos de diseño del eje para el robot manejador de líquidos (carrera, resolución, suavidad de movimiento).
+
+\section{Diseño mecánico del actuador lineal}
+% TODO: Descripción de la transmisión mecánica (poleas/banda o husillo, guía lineal y acoplamiento del motor).
+% TODO: Integración del sensor magnético AS5600 (soporte impreso en 3D y alineación del imán diametral).
+
+\section{Diseño electrónico y tarjeta de circuito impreso (PCB)}
+
+Para integrar la etapa de potencia, el acondicionamiento analógico y el procesamiento digital en un sistema compacto y confiable, se diseñó una tarjeta de circuito impreso (PCB) de cuatro capas en el entorno \textbf{EasyEDA Pro}. El apilamiento (\textit{stackup}) de la placa separa las pistas de señal y potencia respecto a un plano continuo de referencia a tierra (GND) en la segunda capa, reduciendo la inductancia parásita de retorno y el acoplamiento de ruido provocado por la conmutación del inversor trifásico.
+
+\subsection{Etapa de regulación y alimentación}
+
+El sistema requiere dos dominios de alimentación diferenciados a partir del bus principal de corriente directa ($V_{\text{BUS}}$): una línea de potencia para el puente inversor y los controladores de compuerta \textbf{IR2183}, y una línea regulada de baja ondulación a \SI{3.3}{\volt} destinada al microcontrolador \textbf{STM32G474RE}, al codificador magnético \textbf{AS5600} y a los amplificadores de corriente \textbf{INA240}. La distribución general de energía se ilustra en la Figura~\ref{fig:arbol_alimentacion}.
+
+\begin{figure}[H]
+  \centering
+  % Descomenta la siguiente línea cuando guardes tu diagrama en figuras/
+  % \includegraphics[width=0.85\textwidth]{arbol_alimentacion}
+  \caption{Diagrama de distribución de alimentación y dominios de tensión de la tarjeta.}
+  \label{fig:arbol_alimentacion}
+\end{figure}
+
+Para generar el riel lógico de \SI{3.3}{\volt} sin las pérdidas térmicas propias de un regulador lineal, se seleccionó el convertidor reductor (\textit{buck}) síncrono \textbf{LMR33610ADDAR}, el cual soporta tensiones de entrada de hasta \SI{36}{\volt} e integra sus transistores MOSFET de conmutación en un encapsulado compacto~\cite{TODO_lmr33610}. La tensión de salida queda fijada por la red divisora de retroalimentación conectada al pin \texttt{FB} (cuya referencia interna es $V_{\text{FB}} = \SI{1.0}{\volt}$) mediante la Ecuación~\eqref{eq:fb_lmr33610}:
+
+\begin{equation}
+  V_{\text{OUT}} = V_{\text{FB}} \left( 1 + \frac{R_{\text{FBT}}}{R_{\text{FBB}}} \right)
+  \label{eq:fb_lmr33610}
+\end{equation}
+
+Fijando la resistencia superior en $R_{\text{FBT}} = \SI{100}{\kilo\ohm}$ para limitar el consumo en reposo del divisor, se obtiene un valor nominal de $R_{\text{FBB}} = \SI{43.48}{\kilo\ohm}$, implementado comercialmente con \SI{43.2}{\kilo\ohm} (tolerancia del \SI{1}{\percent}) para entregar \SI{3.31}{\volt}. En la Figura~\ref{fig:esquematico_regulacion} se muestra el esquemático completo de esta etapa, incluyendo los capacitores cerámicos de desacoplo de entrada colocados junto a los pines \texttt{VIN} y \texttt{GND} para minimizar el lazo de alta derivada de corriente ($di/dt$).
+
+\begin{figure}[H]
+  \centering
+  % Descomenta la siguiente línea cuando exportes el recorte desde EasyEDA Pro
+  \includegraphics[width=0.85\textwidth]{BuckConverter.png}
+  \caption{Esquemático de la etapa de regulación de \SI{3.3}{\volt} basada en el convertidor LMR33610ADDAR.}
+  \label{fig:esquematico_regulacion}
+\end{figure}
+
+
+
+\subsection{Inversor trifásico y etapa de disparo}
+\textit{Pendiente de redacción.}
+% TODO: Topología del puente trifásico, selección de MOSFETs, drivers de medio puente IR2183 y cálculo de capacitores bootstrap.
+
+\subsection{Sensado de corriente, posición y comunicaciones}
+\textit{Pendiente de redacción.}
+% TODO: Acondicionamiento de corriente de fase (shunt / INA240), interfaz I2C para el encoder AS5600 y enlace UART.
+
+\section{Firmware bare-metal en ensamblador (STM32G474)}
+\subsection{Configuración de periféricos a nivel de registro}
+\textit{Pendiente de redacción.}
+% TODO: Inicialización sin HAL (reloj del sistema, FPU, GPIO, I2C, UART).
+% TODO: Configuración de timers avanzados para PWM centrado (14 kHz) con tiempo muerto y disparo sincronizado del ADC inyectado.
+
+\subsection{Implementación del Control de Campo Orientado (FOC)}
+\textit{Pendiente de redacción.}
+% TODO: Lectura de ángulo mecánico/eléctrico y calibración de cero.
+% TODO: Transformadas de Clarke y Park, lazos PI de corriente (id, iq), Park inversa y modulación vectorial (SVPWM) en ensamblador.
+
+\section{Caracterización del motor y sintonización de controladores}
+
+\subsection{Identificación de parámetros electromecánicos y cero eléctrico}
+\textit{Pendiente de redacción.}
+% TODO: Medición experimental de resistencia de fase (Rs), inductancia de fase (Ls) y número de pares de polos (Pp) del motor brushless.
+% TODO: Rutina de alineación inicial (inyección de voltaje/corriente constante en el eje d) para calibrar el desfase del cero eléctrico respecto al encoder magnético AS5600.
+
+\subsection{Sintonización de los lazos internos de corriente ($i_d$, $i_q$)}
+\textit{Pendiente de redacción.}
+% TODO: Cálculo analítico de ganancias Kp y Ki mediante cancelación polo-cero a partir de la constante de tiempo eléctrica (Ls/Rs) y el ancho de banda deseado respecto a la frecuencia PWM (14 kHz).
+% TODO: Escalado numérico, saturación de salida y estrategia anti-windup implementadas en ensamblador.
+
+\subsection{Sintonización del lazo externo de posición}
+\textit{Pendiente de redacción.}
+% TODO: Ajuste de ganancias del lazo en cascada de posición (y prealimentación de velocidad derivada analíticamente del polinomio cúbico) respetando la separación de ancho de banda respecto al lazo de corriente para evitar sobreimpulso y agitación del líquido.
+
+\section{Planeación de trayectorias cúbicas y control de posición}
+\subsection{Generación de polinomios de tercer orden en el tiempo}
+\textit{Pendiente de redacción.}
+% TODO: Cálculo de coeficientes del polinomio q(t) = a0 + a1*t + a2*t^2 + a3*t^3 con velocidades inicial y final nulas.
+% TODO: Actualización de consignas vía UART conservando la referencia inicial de cero.
+
+\subsection{Lazo en cascada de posición}
+\textit{Pendiente de redacción.}
+% TODO: Integración del lazo externo de posición con el lazo interno de torque/corriente iq.
