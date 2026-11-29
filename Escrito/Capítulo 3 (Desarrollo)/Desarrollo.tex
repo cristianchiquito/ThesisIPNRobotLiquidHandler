@@ -19,12 +19,12 @@ El sistema requiere dos dominios de alimentación diferenciados a partir del bus
 \begin{figure}[H]
   \centering
   % Descomenta la siguiente línea cuando guardes tu diagrama en figuras/
-  % \includegraphics[width=0.85\textwidth]{arbol_alimentacion}
+  \includegraphics[width=0.85\textwidth]{ÁrbolDeAlimentación.png}
   \caption{Diagrama de distribución de alimentación y dominios de tensión de la tarjeta.}
   \label{fig:arbol_alimentacion}
 \end{figure}
 
-Para generar el riel lógico de \SI{3.3}{\volt} sin las pérdidas térmicas propias de un regulador lineal, se seleccionó el convertidor reductor (\textit{buck}) síncrono \textbf{LMR33610ADDAR}, el cual soporta tensiones de entrada de hasta \SI{36}{\volt} e integra sus transistores MOSFET de conmutación en un encapsulado compacto~\cite{TODO_lmr33610}. La tensión de salida queda fijada por la red divisora de retroalimentación conectada al pin \texttt{FB} (cuya referencia interna es $V_{\text{FB}} = \SI{1.0}{\volt}$) mediante la Ecuación~\eqref{eq:fb_lmr33610}:
+Para generar el riel lógico de \SI{3.3}{\volt} sin las pérdidas térmicas propias de un regulador lineal, se seleccionó el convertidor reductor (\textit{buck}) síncrono \textbf{LMR33610ADDAR}, el cual soporta tensiones de entrada de hasta \SI{36}{\volt} e integra sus transistores MOSFET de conmutación en un encapsulado compacto~\cite{ti_lmr33610}. La tensión de salida queda fijada por la red divisora de retroalimentación conectada al pin \texttt{FB} (cuya referencia interna es $V_{\text{FB}} = \SI{1.0}{\volt}$) mediante la Ecuación~\eqref{eq:fb_lmr33610}:
 
 \begin{equation}
   V_{\text{OUT}} = V_{\text{FB}} \left( 1 + \frac{R_{\text{FBT}}}{R_{\text{FBB}}} \right)
