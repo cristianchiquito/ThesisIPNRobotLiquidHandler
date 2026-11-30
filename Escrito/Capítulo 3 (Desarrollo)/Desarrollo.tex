@@ -42,25 +42,400 @@ Fijando la resistencia superior en $R_{\text{FBT}} = \SI{100}{\kilo\ohm}$ para l
 \end{figure}
 
 
+\subsection{Inversor trifásico, etapa de disparo y sensado de corriente}
 
-\subsection{Inversor trifásico y etapa de disparo}
-\textit{Pendiente de redacción.}
-% TODO: Topología del puente trifásico, selección de MOSFETs, drivers de medio puente IR2183 y cálculo de capacitores bootstrap.
+Para conmutar y medir las corrientes de fase del motor sin escobillas se implementaron tres ramas idénticas correspondientes a las fases $A$, $B$ y $C$, integrando en cada una el medio puente inversor, su controlador de compuerta y el acondicionamiento de corriente en línea, como se ilustra para una fase representativa en la Figura~\ref{fig:esquematico_inversor}. Cada rama recibe una señal PWM generada por el temporizador avanzado \texttt{TIM1} del microcontrolador \textbf{STM32G474RE} a una frecuencia centrada de \SI{20}{\kHz}.
 
-\subsection{Sensado de corriente, posición y comunicaciones}
-\textit{Pendiente de redacción.}
-% TODO: Acondicionamiento de corriente de fase (shunt / INA240), interfaz I2C para el encoder AS5600 y enlace UART.
+La etapa de potencia de cada fase está conformada por dos transistores MOSFET de canal~N (\textbf{SiR182DP})~\cite{vishay_sir182dp}, gobernados por un controlador de medio puente \textbf{IR2183STRPBF}~\cite{infineon_ir2183}. Este circuito integrado maneja el transistor superior en configuración flotante mediante una red \textit{bootstrap} compuesta por un diodo de recuperación rápida y un capacitor cerámico $C_{\text{boot}} = \SI{1}{\micro\farad}$ entre las terminales \texttt{VB} y \texttt{VS}, además de incorporar un tiempo muerto interno (\textit{dead-time} típico de \SI{500}{\nano\second}) que evita la conducción simultánea de ambos transistores. En serie con cada compuerta se colocaron resistencias $R_g = \SI{10}{\ohm}$ para amortiguar oscilaciones parásitas durante la conmutación, junto con diodos de protección en los nodos de salida de fase.
+
+La capacitancia mínima de \textit{bootstrap} requerida para sostener la carga de compuerta ($Q_g$) del MOSFET durante el tiempo máximo de encendido ($T_{\text{on}}$) sin superar la caída admisible ($\Delta V_{\text{boot}}$) cumple con la Ecuación~\eqref{eq:c_boot}:
+
+\begin{equation}
+  C_{\text{boot}} \geq \frac{Q_g + I_{q\text{bs}} \, T_{\text{on}}}{\Delta V_{\text{boot}}}
+  \label{eq:c_boot}
+\end{equation}
+
+donde $I_{q\text{bs}}$ es la corriente de reposo de la etapa flotante. El valor seleccionado de \SI{1}{\micro\farad} proporciona margen suficiente para operar de forma estable a \SI{20}{\kHz} ($T_{\text{PWM}} = \SI{50}{\micro\second}$).
+
+Para la retroalimentación del lazo de corriente del algoritmo FOC, cada salida de fase incorpora una resistencia de derivación (\textit{shunt}) en línea conectada a un amplificador bidireccional de detección de corriente \textbf{INA181}~\cite{ti_ina181}. Dado que las corrientes de fase son bidireccionales y el convertidor analógico-digital (ADC) del \textbf{STM32G474RE} opera en un rango unipolar de \SI{0}{\volt} a \SI{3.3}{\volt}, la terminal de referencia (\texttt{REF}) de cada amplificador se conectó a un divisor resistivo formado por dos resistencias de \SI{1}{\kilo\ohm} y un capacitor de desacoplo de \SI{100}{\nano\farad}. De esta manera, la salida analógica queda centrada en $V_{\text{REF}} = \SI{1.65}{\volt}$ para corriente nula, permitiendo medir tanto semiciclos positivos como negativos de forma simultánea.
+
+En particular, se seleccionó la variante \textbf{INA181A3IDBVR} de ganancia fija $G = \SI{100}{\volt/\volt}$ en conjunto con resistencias \textit{shunt} de $R_{\text{shunt}} = \SI{1}{\milli\ohm}$. La tensión de salida entregada al convertidor analógico-digital queda definida por la Ecuación~\eqref{eq:vout_ina181}:
+
+\begin{equation}
+  V_{\text{OUT}} = V_{\text{REF}} + I_{\text{fase}} \, R_{\text{shunt}} \, G
+  \label{eq:vout_ina181}
+\end{equation}
+
+Esta combinación proporciona una sensibilidad de $\SI{100}{\milli\volt/\ampere}$ y un rango lineal bidireccional de $\pm\SI{16.5}{\ampere}$ antes de alcanzar los límites de saturación de $\SI{0}{\volt}$ y $\SI{3.3}{\volt}$. Al digitalizar esta señal con el ADC de 12 bits del \textbf{STM32G474RE} ($\SI{0.806}{\milli\volt}$ por cuenta), se obtiene una resolución efectiva de $\SI{8.06}{\milli\ampere}$ por bit menos significativo (LSB), adecuada para el control vectorial en lazo cerrado.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[trim=0.2cm 7cm 70cm 15cm, clip, width=0.95\textwidth]{InversorTrifásico}
+  \caption{Esquemático representativo de una fase (idéntico para las fases $A$, $B$ y $C$) con etapa de potencia SiR182DP, driver IR2183 y sensor de corriente INA181.}
+  \label{fig:esquematico_inversor}
+\end{figure}
+
+
+\subsection{Unidad de procesamiento y circuito mínimo (STM32G474RE)}
+
+El procesamiento central del controlador de campo orientado y del generador de trayectorias recae en el microcontrolador \textbf{STM32G474RE} (núcleo ARM Cortex-M4F con unidad de punto flotante de precisión simple e acelerador trigonométrico CORDIC por hardware)~\cite{st_stm32g474}. Para garantizar una operación estable frente al ruido de alta frecuencia generado por el inversor trifásico, el circuito mínimo integra redes de desacoplo distribuido, control de arranque y una interfaz dedicada de depuración, tal como se observa en la Figura~\ref{fig:esquematico_stm32}.
+
+Cada par de terminales de alimentación digital ($V_{\text{DD}}/V_{\text{SS}}$) cuenta con un capacitor cerámico de desacoplo de \SI{100}{\nano\farad} ubicado de forma adyacente al encapsulado, complementado por un capacitor de almacenamiento de \SI{4.7}{\micro\farad} para absorber demandas transitorias de corriente del núcleo. De manera independiente, la alimentación analógica ($V_{\text{DDA}}/V_{\text{REF+}}$) incorpora su propia etapa de filtrado capacitivo para aislar la referencia del convertidor analógico-digital (ADC) y preservar la integridad de las mediciones de corriente de fase.
+
+Asimismo, se incluyó una resistencia \textit{pull-down} de \SI{10}{\kilo\ohm} en la terminal \texttt{BOOT0} para forzar el arranque desde la memoria Flash principal en cada encendido, junto con un capacitor de \SI{100}{\nano\farad} en la línea de reinicio (\texttt{NRST}) para inmunidad ante transitorios. Para la carga del código máquina y la inspección de registros internos mediante un programador ST-Link, se dispuso un conector de interfaz \textit{Serial Wire Debug} (SWD) con las señales \texttt{SWDIO}, \texttt{SWCLK} y referencia común.
+
+\begin{figure}[H]
+  \centering
+  % Exporta tu hoja del STM32G474RE a figuras/EsquematicoSTM32.png y descomenta:
+  \includegraphics[width=0.92\textwidth]{STM32G474}
+  \caption{Esquemático del circuito mínimo y conexiones periféricas del microcontrolador STM32G474RE.}
+  \label{fig:esquematico_stm32}
+\end{figure}
+
+La distribución de recursos de entrada/salida asignados en el diseño de la tarjeta impresa para interconectar el microcontrolador con las etapas de potencia, sensado y comunicación se resume en la Tabla~\ref{tab:pinout_stm32}.
+
+\begin{table}[H]
+  \centering
+  \caption{Asignación de pines y periféricos del microcontrolador STM32G474RE.}
+  \label{tab:pinout_stm32}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Periférico} & \textbf{Terminales físicas} & \textbf{Función en el sistema} \\
+    \midrule
+    \texttt{TIM1} (PWM) & \texttt{PA8, PA9, PA10} & Señales PWM complementarias a \SI{20}{\kHz} \\
+    \texttt{ADC1} & \texttt{PC0, PC1, PC2} & Muestreo síncrono de corrientes $I_a, I_b, I_c$ \\
+    \texttt{I2C1} & \texttt{PB8 (SCL), PB9 (SDA)} & Lectura de posición angular del encoder AS5600 \\
+    \texttt{USART1} & \texttt{PA2 (TX), PA3 (RX)} & Recepción de consignas de trayectoria y telemetría \\
+    \texttt{SWD} & \texttt{PA13 (SWDIO), PA14 (SWCLK)} & Programación Flash y depuración en placa \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Sensado de posición y comunicaciones RS-485}
+
+Para cerrar el lazo de posición y conocer en todo instante el ángulo eléctrico del rotor requerido por las transformadas de Park y Park inversa, se empleó el codificador magnético rotativo sin contacto \textbf{AS5600-ASOM}~\cite{ams_as5600}. Este sensor mide la orientación de un imán diametralmente magnetizado acoplado al eje del motor BLDC mediante elementos de efecto Hall internos, entregando una resolución de 12~bits ($4096$ cuentas por revolución mecánica, equivalente a $\SI{0.088}{\degree}$ por paso).
+
+Como se muestra en la Figura~\ref{fig:esquematico_encoder}, el codificador opera alimentado directamente a \SI{3.3}{\volt} uniendo las terminales \texttt{VDD5V} y \texttt{VDD3V3} con un capacitor cerámico de desacoplo de \SI{100}{\nano\farad} (\texttt{C33}), mientras que la terminal \texttt{DIR} se fija a referencia común (\texttt{GND}) para definir el sentido positivo de giro. La lectura digital del ángulo absoluto se realiza mediante el bus $\text{I}^2\text{C}$ en modo rápido (\SI{400}{\kHz}, dirección esclava \texttt{0x36}) a través de las líneas \texttt{SCL} y \texttt{SDA} polarizadas con resistencias \textit{pull-up} de \SI{4.7}{\kilo\ohm} (\texttt{R33} y \texttt{R34}), dejando disponible además la salida analógica \texttt{OUT} (\texttt{EncoderADC}) como respaldo de diagnóstico.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{EncoderAS5600}
+  \caption{Esquemático de la etapa de sensado angular magnético basada en el codificador AS5600-ASOM.}
+  \label{fig:esquematico_encoder}
+\end{figure}
+
+Por otra parte, la comunicación entre el controlador embebido y la computadora anfitriona se implementa sobre una capa física diferencial \textbf{RS-485} empleando el transceptor semidúplex (\textit{half-duplex}) de \SI{3.3}{\volt} \textbf{MAX3485CSA+T}~\cite{maxim_max3485}, encargado de convertir las señales serie \texttt{USART\_TX} y \texttt{USART\_RX} del microcontrolador al protocolo industrial \textbf{Modbus RTU}. A través de este enlace se reciben las consignas de posición objetivo y tiempo de desplazamiento para el generador de trayectorias cúbicas, conservando la referencia inicial de cero del sistema.
+
+El esquemático de la interfaz de comunicaciones se presenta en la Figura~\ref{fig:esquematico_rs485}. Las terminales de habilitación de recepción y transmisión (\texttt{RE\#} y \texttt{DE}) se controlan conjuntamente mediante la señal \texttt{RS485\_W/R}, incorporando una resistencia \textit{pull-down} de \SI{10}{\kilo\ohm} (\texttt{R17}) para mantener al transceptor en modo de escucha de forma predeterminada durante el arranque o reinicio del microcontrolador. Sobre el par diferencial \texttt{A}--\texttt{B} se incluyó una resistencia de terminación de \SI{120}{\ohm} (\texttt{R20}) para evitar reflexiones de onda, una red de polarización a prueba de fallos (\textit{fail-safe}) mediante resistencias de \SI{10}{\kilo\ohm} (\texttt{R18} a \SI{3.3}{\volt} y \texttt{R19} a \texttt{GND}) que garantiza un estado lógico definido cuando el bus está en reposo, y un arreglo supresor de transitorios bidireccional \textbf{CDSOT23-SM712} (\texttt{D3}) para protección contra descargas electrostáticas, junto con diodos LED indicadores de actividad en transmisión y recepción (\texttt{LED1} y \texttt{LEDCOLOR}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{MaxModbus}
+  \caption{Esquemático de la interfaz de comunicación diferencial RS-485 basada en el transceptor MAX3485CSA+T.}
+  \label{fig:esquematico_rs485}
+\end{figure}
+
+
+\subsection{Diseño y ruteo de la tarjeta de circuito impreso (PCB)}
+
+La integración física de las etapas de regulación, potencia, sensado y procesamiento se realizó en una tarjeta de circuito impreso de cuatro capas diseñada en \textbf{EasyEDA Pro}, siguiendo los lineamientos generales de diseño, espaciamiento entre conductores y capacidad de corriente de la norma \textbf{IPC-2221}~\cite{ipc_2221}. El apilamiento (\textit{stackup}) destina las capas externas al enrutamiento de señales y potencia, una capa interna completa como plano continuo de referencia (\texttt{GND}) de baja impedancia y la segunda capa interna para la distribución de alimentación lógica (\SI{3.3}{\volt}).
+
+Para minimizar el acoplamiento electromagnético generado por la conmutación a \SI{20}{\kHz} del inversor trifásico, la distribución espacial en la cara superior separa el dominio de potencia —donde las tres ramas de medio puente (\texttt{PhaseA}, \texttt{PhaseB} y \texttt{PhaseC}) se disponen en columnas simétricas junto con sus resistencias \textit{shunt} y diodos de protección— respecto al dominio digital del microcontrolador \textbf{STM32G474} (encapsulado LQFP64), el puerto \texttt{SWD} y la interfaz diferencial RS-485. Asimismo, la etapa de entrada de batería (\texttt{+BAT}/\texttt{-BAT}) y el convertidor reductor \textbf{LMR33610} se concentraron en la esquina superior derecha para confinar los lazos de conmutación.
+
+En la cara inferior se ubicaron los tres amplificadores bidireccionales \textbf{INA181A3IDBVR} (\texttt{U4}, \texttt{U8} y \texttt{U10}) y sus filtros RC directamente debajo de las resistencias \textit{shunt} de \SI{1}{\milli\ohm}, reduciendo al mínimo la longitud de las pistas de medición diferencial y evitando su cruce sobre nodos de potencia. De manera análoga, los capacitores de desacoplo y el cristal oscilador se situaron inmediatamente por debajo de las terminales de alimentación del microcontrolador para reducir la inductancia parásita. El diseño incorpora además vías térmicas en los polígonos de potencia y cuatro barrenos de montaje en las esquinas, como se aprecia en la Figura~\ref{fig:pcb_layout}.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{PCBControllerFront}
+    \par\small (a) Vista superior (\textit{Top Layer}).
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{PCBControllerBack}
+    \par\small (b) Vista inferior (\textit{Bottom Layer}).
+  \end{minipage}
+  \caption{Diseño físico de la tarjeta de circuito impreso de cuatro capas del controlador FOC.}
+  \label{fig:pcb_layout}
+\end{figure}
+
 
 \section{Firmware bare-metal en ensamblador (STM32G474)}
-\subsection{Configuración de periféricos a nivel de registro}
-\textit{Pendiente de redacción.}
-% TODO: Inicialización sin HAL (reloj del sistema, FPU, GPIO, I2C, UART).
-% TODO: Configuración de timers avanzados para PWM centrado (14 kHz) con tiempo muerto y disparo sincronizado del ADC inyectado.
+
+Con el propósito de eliminar la sobrecarga de abstracción de bibliotecas de alto nivel (como HAL o CMSIS-Driver) y poder controlar a fondo los recursos que presentaba el chip, todo el firmware del controlador fue desarrollado íntegramente en lenguaje ensamblador \textbf{ARM Thumb-2} bajo un enfoque \textit{bare-metal}. El acceso directo a los registros mapeados en memoria mediante instrucciones de carga y almacenamiento (\texttt{LDR}/\texttt{STR}) permite controlar con precisión de ciclo de reloj la sincronización entre el generador PWM, el muestreo analógico y el coprocesador trigonométrico~\cite{st_rm0440}.
+
+\subsection{Arquitectura modular, enlazado y configuración de periféricos}
+
+El código fuente se organizó en módulos independientes ensamblados y enlazados mediante una cadena de herramientas \texttt{arm-none-eabi} automatizada con \textbf{GNU Make} (\texttt{Makefile}) y un guion de enlazado personalizado (\texttt{linker.ld}). Este guion ubica la tabla de vectores de interrupción (\texttt{.isr\_vector}) al inicio de la memoria Flash (\texttt{0x08000000}), fija el puntero de pila inicial (\textit{Initial Stack Pointer}) en el límite superior de la SRAM (\texttt{0x20020000}) y define los símbolos de frontera (\texttt{\_sbss}, \texttt{\_ebss}) empleados durante el arranque. La organización funcional de los módulos ensamblador se resume en la Tabla~\ref{tab:modulos_asm}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Arquitectura modular del firmware bare-metal en ensamblador.}
+  \label{tab:modulos_asm}
+  \begin{tabular}{@{}p{3.0cm}p{5.5cm}p{6.5cm}@{}}
+    \toprule
+    \textbf{Capa funcional} & \textbf{Módulos (\texttt{.s})} & \textbf{Responsabilidad principal} \\
+    \midrule
+    Arranque y reloj & \texttt{main}, \texttt{PLL}, \texttt{ClocksConf} & Tabla de vectores, limpieza de \texttt{.bss} y reloj a \SI{170}{\MHz}. \\
+    Periféricos y DMA & \texttt{gpio\_conf}, \texttt{timer\_conf}, \texttt{adc\_conf}, \texttt{I2C\_conf}, \texttt{i2c\_dma}, \texttt{usart\_conf}, \texttt{crc\_conf} & Configuración de registros de E/S, PWM, ADC, bus $\text{I}^2\text{C}$ con DMA, Modbus RTU y CRC-16. \\
+    Control vectorial & \texttt{encoder\_cal}, \texttt{read\_adc}, \texttt{i2c\_read\_angle}, \texttt{foc\_math} & Calibración de cero eléctrico, lectura de sensores y algoritmo FOC en tiempo real (\SI{20}{\kHz}). \\
+    Cascada y trayectoria & \texttt{measure\_velocity}, \texttt{velocity\_pi}, \texttt{angle\_pid}, \texttt{polinomial} & Estimación de velocidad, lazos en cascada y evaluación de polinomios cúbicos. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Al energizarse el microcontrolador, la rutina \texttt{Reset\_Handler} inicializa en cero la sección \texttt{.bss} en SRAM, habilita el acceso a la unidad de punto flotante (\texttt{FPU}) y deshabilita el temporizador del sistema (\texttt{SysTick}) para evitar interrupciones periódicas ajenas al lazo de control. Acto seguido, las subrutinas \texttt{pll\_170} y \texttt{clocks\_conf} configuran los estados de espera de la memoria Flash y sintetizan mediante el lazo de seguimiento de fase (\texttt{PLL}) una frecuencia de reloj principal $f_{\text{SYSCLK}} = \SI{170}{\MHz}$ distribuida sin división hacia los buses \texttt{AHB}, \texttt{APB1} y \texttt{APB2}, siguiendo la estructura de distribución mostrada en la Figura~\ref{fig:clock_tree_170}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.4cm and 0.42cm,
+    block/.style={rectangle, draw, rounded corners=2pt, minimum height=0.8cm, align=center, font=\footnotesize},
+    arrow/.style={-{Stealth[length=2mm]}, thick}
+  ]
+    \node[block] (osc) {Oscilador\\(\SI{16}{\MHz})};
+    \node[block, right=of osc] (pll) {PLL Principal\\($f_{\text{VCO}} \rightarrow /R$)};
+    \node[block, right=of pll] (sys) {\texttt{SYSCLK}\\(\SI{170}{\MHz})};
+    \node[block, right=of sys] (ahb) {Bus \texttt{AHB} ($/1$)\\(\SI{170}{\MHz})};
+    \node[block, above right=0.25cm and 0.55cm of ahb] (per1) {\texttt{CORDIC}, \texttt{ADC1/2},\\ \texttt{DMA1}, \texttt{CRC}};
+    \node[block, below right=0.25cm and 0.55cm of ahb] (apb) {\texttt{APB1} / \texttt{APB2} ($/1$)\\(\SI{170}{\MHz})};
+    \node[block, right=of apb] (per2) {\texttt{TIM1}, \texttt{I2C1},\\ \texttt{USART2}};
+
+    \draw[arrow] (osc) -- (pll);
+    \draw[arrow] (pll) -- (sys);
+    \draw[arrow] (sys) -- (ahb);
+    \draw[arrow] (ahb.east) -- ++(0.25,0) |- (per1.west);
+    \draw[arrow] (ahb.east) -- ++(0.25,0) |- (apb.west);
+    \draw[arrow] (apb) -- (per2);
+  \end{tikzpicture}
+  \caption{Árbol de distribución de reloj configurado a \SI{170}{\MHz} para el núcleo y periféricos del STM32G474RE (basado en~\cite{st_rm0440}).}
+  \label{fig:clock_tree_170}
+\end{figure}
+
+Posteriormente se ejecutan las rutinas de inicialización de periféricos a nivel de registro y la calibración inicial del cero eléctrico del rotor (\texttt{encoder\_cal}) antes de habilitar las interrupciones globales:
+
+\begin{itemize}
+  \item \textbf{Temporizador avanzado \texttt{TIM1} (\texttt{timer\_conf.s}):} Configurado en modo PWM alineado al centro (\texttt{CMS = 01}) a \SI{20}{\kHz} con registro de autorrecarga $\texttt{ARR} = 4250$ (Ecuación~\eqref{eq:tim1_arr}), salidas complementarias con tiempo muerto por hardware en \texttt{TIM1\_BDTR} y evento de actualización maestro (\texttt{TIM1\_TRGO}) en cada valle del conteo triangular.
+  \begin{equation}
+    \texttt{ARR} = \frac{f_{\text{TIM1}}}{2 \, f_{\text{PWM}}} = \frac{\SI{170}{\MHz}}{2 \times \SI{20}{\kHz}} = 4250
+    \label{eq:tim1_arr}
+  \end{equation}
+
+  \item \textbf{Convertidores \texttt{ADC1/ADC2} (\texttt{adc\_conf.s}):} Configurados en modo de conversión inyectada disparada por hardware mediante \texttt{TIM1\_TRGO} para muestrear las corrientes de fase en el punto medio de conducción de los transistores inferiores. Al concluir la conversión, la bandera \texttt{JEOS} dispara la interrupción de máxima prioridad \texttt{ADC1\_2\_IRQHandler} (IRQ18).
+
+  \item \textbf{Bus \texttt{I2C1} y controlador \texttt{DMA1} (\texttt{I2C\_conf.s}, \texttt{i2c\_dma.s}):} Parametrizados a \SI{400}{\kHz} (modo rápido) para leer los registros de ángulo del codificador magnético \textbf{AS5600} (dirección \texttt{0x36}) mediante transferencias autónomas por DMA hacia SRAM sin bloquear la ejecución de la CPU.
+
+  \item \textbf{Coprocesador \texttt{CORDIC}:} Inicializado en formato de punto fijo \texttt{Q1.31} con 24~bits de precisión para calcular simultáneamente $\cos(\theta_e)$ y $\sin(\theta_e)$ por hardware.
+
+  \item \textbf{Interfaz \texttt{USART2} y unidad \texttt{CRC} (\texttt{usart\_conf.s}, \texttt{crc\_conf.s}):} Configurados para la recepción asíncrona por interrupción (\texttt{USART2\_IRQHandler}) de tramas \textbf{Modbus RTU} sobre la línea semidúplex RS-485, validando cada paquete mediante el periférico \texttt{CRC} por hardware con polinomio \texttt{0x8005} reflejado.
+\end{itemize}
 
 \subsection{Implementación del Control de Campo Orientado (FOC)}
-\textit{Pendiente de redacción.}
-% TODO: Lectura de ángulo mecánico/eléctrico y calibración de cero.
-% TODO: Transformadas de Clarke y Park, lazos PI de corriente (id, iq), Park inversa y modulación vectorial (SVPWM) en ensamblador.
+
+El núcleo del control vectorial se ejecuta de forma determinista dentro de la rutina de servicio de interrupción \texttt{ADC1\_2\_IRQHandler} (IRQ18) con una frecuencia de muestreo $f_s = \SI{20}{\kHz}$ ($T_s = \SI{50.0}{\micro\second}$), sincronizada con cada valle de la portadora triangular de \texttt{TIM1}. Al dispararse la interrupción por la bandera de fin de secuencia inyectada (\texttt{JEOS}), el procesador ejecuta en punto flotante de precisión simple (\texttt{FPU}) las etapas mostradas en la Figura~\ref{fig:flujo_foc_isr}.
+
+En primer lugar, la subrutina \texttt{read\_adc.s} extrae las lecturas crudas de 12~bits de los registros de datos inyectados (\texttt{JDR1}--\texttt{JDR3}) y las convierte a corrientes físicas de fase ($i_a, i_b, i_c$) descontando el nivel de desplazamiento en reposo $N_{\text{offset}}$ (correspondiente a $V_{\text{REF}} = \SI{1.65}{\volt}$):
+
+\begin{equation}
+  i_x = \left(N_{\text{ADC},x} - N_{\text{offset}}\right) \frac{V_{\text{DDA}}}{4095 \, G \, R_{\text{shunt}}}, \quad x \in \{a, b, c\}
+  \label{eq:adc_corriente}
+\end{equation}
+
+De forma paralela, la rutina \texttt{i2c\_read\_angle.s} recupera de SRAM el último ángulo mecánico bruto de 12~bits transferido por \texttt{DMA1} desde el codificador \textbf{AS5600} y dispara la siguiente transferencia $\text{I}^2\text{C}$ sin detener la ejecución del núcleo. A partir de la referencia de cero eléctrico $\theta_{m0}$ almacenada durante el arranque por \texttt{encoder\_cal.s} y del número de pares de polos $p$ del motor, se obtiene el ángulo eléctrico $\theta_e$:
+
+\begin{equation}
+  \theta_e = p \left(\theta_m - \theta_{m0}\right) \bmod 2\pi
+  \label{eq:angulo_electrico}
+\end{equation}
+
+Este ángulo se escala al intervalo normalizado $[-1, 1)$ en formato de punto fijo \texttt{Q1.31} y se escribe en el registro \texttt{CORDIC\_WDATA} para obtener simultáneamente por hardware $\cos(\theta_e)$ y $\sin(\theta_e)$. Posteriormente, el módulo \texttt{foc\_math.s} proyecta las corrientes trifásicas hacia el marco estacionario ortogonal $(\alpha, \beta)$ mediante la transformada de Clarke (Ecuación~\eqref{eq:clarke}) y las rota al marco síncrono $(d, q)$ solidario al flujo del rotor mediante la transformada de Park (Ecuación~\eqref{eq:park}):
+
+\begin{equation}
+  \begin{bmatrix} i_\alpha \\ i_\beta \end{bmatrix}
+  = \frac{2}{3}
+  \begin{bmatrix}
+    1 & -\frac{1}{2} & -\frac{1}{2} \\
+    0 & \frac{\sqrt{3}}{2} & -\frac{\sqrt{3}}{2}
+  \end{bmatrix}
+  \begin{bmatrix} i_a \\ i_b \\ i_c \end{bmatrix}
+  \label{eq:clarke}
+\end{equation}
+
+\begin{equation}
+  \begin{bmatrix} i_d \\ i_q \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \cos\theta_e & \sin\theta_e \\
+    -\sin\theta_e & \cos\theta_e
+  \end{bmatrix}
+  \begin{bmatrix} i_\alpha \\ i_\beta \end{bmatrix}
+  \label{eq:park}
+\end{equation}
+
+Sobre las componentes desacopladas se ejecutan dos reguladores proporcional-integral (PI) discretos independientes con saturación de salida y limitación integral (\textit{anti-windup}). La referencia de flujo directo se mantiene en $i_d^* = 0$ para maximizar la relación par-corriente (estrategia MTPA en motores de imanes superficiales), mientras que la referencia de cuadratura $i_q^*$ proviene del lazo externo de velocidad (\texttt{velocity\_pi.s}). Las tensiones de control resultantes $(v_d, v_q)$ regresan al marco estacionario $(v_\alpha, v_\beta)$ mediante la transformada inversa de Park (Ecuación~\eqref{eq:inv_park}):
+
+\begin{equation}
+  \begin{bmatrix} v_\alpha \\ v_\beta \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \cos\theta_e & -\sin\theta_e \\
+    \sin\theta_e & \cos\theta_e
+  \end{bmatrix}
+  \begin{bmatrix} v_d \\ v_q \end{bmatrix}
+  \label{eq:inv_park}
+\end{equation}
+
+Finalmente, \texttt{foc\_math.s} determina el sextante del vector espacial de tensión, calcula los tiempos de conmutación mediante modulación vectorial (\textbf{SVPWM}) con inyección de secuencia cero para aprovechar el \SI{100}{\percent} de la tensión del bus $V_{\text{BUS}}$, y actualiza los registros de comparación \texttt{TIM1\_CCR1}, \texttt{TIM1\_CCR2} y \texttt{TIM1\_CCR3} antes de retornar de la interrupción.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    sum/.style={
+      circle, draw=red!55!black, fill=red!12, thick,
+      minimum size=0.52cm, inner sep=0pt, font=\footnotesize
+    },
+    pi/.style={
+      rectangle, draw=red!55!black, fill=red!12, thick, rounded corners=3pt,
+      minimum width=2.55cm, minimum height=0.86cm, align=center, font=\footnotesize
+    },
+    tf/.style={
+      rectangle, draw=blue!55!black, fill=cyan!16, thick, rounded corners=4pt,
+      minimum width=2.15cm, minimum height=2.15cm,
+      path picture={
+        \draw[blue!55!black, thin]
+          (path picture bounding box.south west) -- (path picture bounding box.north east);
+      }
+    },
+    inv/.style={
+      rectangle, draw=blue!55!black, fill=cyan!16, thick, rounded corners=4pt,
+      minimum width=2.35cm, minimum height=2.15cm, align=center, font=\footnotesize
+    },
+    sens/.style={
+      rectangle, draw=teal!65!black, fill=teal!12, thick, rounded corners=3pt,
+      minimum width=3.3cm, minimum height=0.85cm, align=center, font=\footnotesize
+    },
+    motor/.style={
+      circle, draw=orange!65!black, fill=yellow!28, thick,
+      minimum size=2.15cm,
+      path picture={
+        \draw[orange!65!black, thick] (path picture bounding box.center) circle (0.34cm);
+      }
+    },
+    arrow/.style={-{Stealth[length=2.2mm]}, thick},
+    lbl/.style={font=\footnotesize}
+  ]
+
+    % --- RAMA SUPERIOR (DIRECTA) ---
+    \node[sum] (sum_d) at (0, 0) {};
+    \node[sum] (sum_q) at (0.95, -1.45) {};
+
+    \node[pi] (pi_d) at (3.25, 0) {Controlador PI\\(\texttt{foc\_math.s})};
+    \node[pi] (pi_q) at (3.25, -1.45) {Controlador PI\\(\texttt{foc\_math.s})};
+
+    \node[tf, label={[font=\small\bfseries]above:Park Inversa}] (ipark) at (6.75, -0.725) {};
+    \node[anchor=north west, font=\small] at ([xshift=3pt, yshift=-3pt]ipark.north west) {$dq$};
+    \node[anchor=south east, font=\small] at ([xshift=-3pt, yshift=3pt]ipark.south east) {$\alpha\beta$};
+
+    \node[inv,
+          label={[font=\small\bfseries]above:SVPWM + Inversor}] (pwm) at (10.55, -0.725)
+          {\texttt{TIM1}\\y etapa\\trifásica};
+
+    \node[motor,
+          label={[font=\small\bfseries]above:Motor BLDC}] (bldc) at (14.65, -0.725) {};
+
+    % Referencias id* e iq*
+    \draw[arrow] (-1.25, 0) node[left, lbl] {$i_d^* = 0$} -- (sum_d.west);
+    \draw[arrow] (-1.25, -1.45) node[left, lbl] {$i_q^*$} -- (sum_q.west);
+
+    % Conexiones PI -> Park Inversa
+    \draw[arrow] (sum_d.east) -- (pi_d.west);
+    \draw[arrow] (sum_q.east) -- (pi_q.west);
+    \draw[arrow] (pi_d.east) -- node[above, lbl] {$v_d$} ([yshift=0.725cm]ipark.west);
+    \draw[arrow] (pi_q.east) -- node[above, lbl] {$v_q$} ([yshift=-0.725cm]ipark.west);
+
+    % Conexiones Park Inversa -> SVPWM
+    \draw[arrow] ([yshift=0.45cm]ipark.east) -- node[above, lbl] {$v_\alpha$} ([yshift=0.45cm]pwm.west);
+    \draw[arrow] ([yshift=-0.45cm]ipark.east) -- node[above, lbl] {$v_\beta$} ([yshift=-0.45cm]pwm.west);
+
+    % Fases trifásicas Inversor -> Motor
+    \draw[arrow] ([yshift=0.55cm]pwm.east) coordinate (pa_out) -- node[above, lbl, pos=0.25] {$i_a$} ([yshift=0.55cm]bldc.west);
+    \draw[arrow] (pwm.east) coordinate (pb_out) -- node[above, lbl, pos=0.45] {$i_b$} (bldc.west);
+    \draw[arrow] ([yshift=-0.55cm]pwm.east) coordinate (pc_out) -- node[above, lbl, pos=0.68] {$i_c$} ([yshift=-0.55cm]bldc.west);
+
+    % --- CORREDOR CENTRAL (SENSOR ANGULAR + CORDIC) ---
+    \node[sens] (enc_blk) at (8.75, -3.15) {\textbf{AS5600} + \texttt{I2C/DMA}\\+ \texttt{CORDIC} ($\theta_e$)};
+
+    \draw[arrow] (bldc.south) |- (enc_blk.east);
+    \draw[arrow] (6.75, -3.15) -- node[left, lbl] {$\theta_e$} (ipark.south);
+    \draw[thick] (enc_blk.west) -- (6.75, -3.15);
+
+    % --- RAMA INFERIOR (RETROALIMENTACIÓN DE CORRIENTE) ---
+    \node[tf, label={[font=\small\bfseries]below:Clarke (\texttt{foc\_math.s})}] (clarke) at (10.55, -5.45) {};
+    \node[anchor=north west, font=\small] at ([xshift=3pt, yshift=-3pt]clarke.north west) {$\alpha\beta$};
+    \node[anchor=south east, font=\small] at ([xshift=-3pt, yshift=3pt]clarke.south east) {$abc$};
+
+    \node[tf, label={[font=\small\bfseries]below:Park (\texttt{foc\_math.s})}] (park) at (6.75, -5.45) {};
+    \node[anchor=north west, font=\small] at ([xshift=3pt, yshift=-3pt]park.north west) {$dq$};
+    \node[anchor=south east, font=\small] at ([xshift=-3pt, yshift=3pt]park.south east) {$\alpha\beta$};
+
+    % Alimentación de ángulo hacia Park
+    \draw[arrow] (6.75, -3.15) -- node[left, lbl] {$\theta_e$} (park.north);
+
+    % Derivaciones de corrientes ia, ib, ic hacia Clarke
+    \coordinate (tap_a) at (12.15, -0.175);
+    \coordinate (tap_b) at (12.45, -0.725);
+    \coordinate (tap_c) at (12.75, -1.275);
+
+    \fill (tap_a) circle (1.7pt);
+    \fill (tap_b) circle (1.7pt);
+    \fill (tap_c) circle (1.7pt);
+
+    \draw[arrow] (tap_a) |- ([yshift=0.52cm]clarke.east);
+    \draw[arrow] (tap_b) |- (clarke.east);
+    \draw[arrow] (tap_c) |- ([yshift=-0.52cm]clarke.east);
+
+    \node[lbl, align=left, anchor=west] at (12.9, -2.15) {\texttt{ADC1/2}\\(\texttt{read\_adc.s})};
+
+    % Clarke -> Park
+    \draw[arrow] ([yshift=0.45cm]clarke.west) -- node[above, lbl] {$i_\alpha$} ([yshift=0.45cm]park.east);
+    \draw[arrow] ([yshift=-0.45cm]clarke.west) -- node[above, lbl] {$i_\beta$} ([yshift=-0.45cm]park.east);
+
+    % Retorno de id e iq hacia los sumadores
+    \draw[arrow] ([yshift=0.45cm]park.west) -| node[above, lbl, pos=0.22] {$i_d$} (sum_d.south)
+                 node[below right, font=\scriptsize] {$-$};
+    \draw[arrow] ([yshift=-0.45cm]park.west) -| node[below, lbl, pos=0.20] {$i_q$} (sum_q.south)
+                 node[below right, font=\scriptsize] {$-$};
+
+  \end{tikzpicture}%
+  }
+  \caption{Diagrama de bloques del lazo cerrado de control de corriente orientado al campo (FOC) implementado en ensamblador a \SI{20}{\kHz}.}
+  \label{fig:diagrama_lazo_foc}
+\end{figure}
+
+\subsection{Arquitectura de ejecución en tiempo real e interrupciones}
+
+Para integrar el control vectorial de alta frecuencia con la planeación de trayectorias y las comunicaciones serie sin comprometer el plazo estricto de \SI{50.0}{\micro\second}, el firmware opera bajo una arquitectura guiada por interrupciones con tres niveles de ejecución bien definidos, ilustrada en la Figura~\ref{fig:arquitectura_firmware}:
+
+\begin{enumerate}
+  \item \textbf{Secuencia de inicialización y lazo principal (\texttt{main.s}):} Tras limpiar \texttt{.bss}, configurar el reloj a \SI{170}{\MHz} (\texttt{PLL.s}, \texttt{ClocksConf.s}) e inicializar todos los periféricos, se ejecuta la rutina bloqueante de alineación inicial \texttt{encoder\_cal.s} para fijar el cero eléctrico. A continuación se habilitan las interrupciones globales en el controlador \texttt{NVIC} y el programa permanece en un ciclo de espera de bajo consumo (\texttt{WFI}) atendiendo banderas de estado.
+
+  \item \textbf{Interrupción crítica de control (\texttt{ADC1\_2\_IRQHandler}, prioridad máxima):} Se activa cada \SI{50.0}{\micro\second} al concluir la conversión inyectada de corrientes. Ejecuta en secuencia \texttt{read\_adc.s}, \texttt{i2c\_read\_angle.s} (apoyado por \texttt{i2c\_dma.s}), la actualización de trayectoria y lazos en cascada (\texttt{polinomial.s}, \texttt{angle\_pid.s}, \texttt{measure\_velocity.s}, \texttt{velocity\_pi.s}) y el algoritmo vectorial (\texttt{foc\_math.s}).
+
+  \item \textbf{Interrupción de comunicaciones (\texttt{USART2\_IRQHandler}, prioridad secundaria):} Atiende de forma asíncrona la recepción de bytes por el bus RS-485 (\texttt{usart\_conf.s}). Al completarse una trama \textbf{Modbus RTU}, verifica su integridad mediante la unidad \texttt{CRC} por hardware (\texttt{crc\_conf.s}); si la suma de verificación es válida, actualiza las variables compartidas de posición objetivo $q_f$ y duración $T$, activa el pin \texttt{RS485\_W/R} para transmitir la trama de confirmación y devuelve el transceptor a modo de escucha.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  % Exporta tu diagrama general del programa desde draw.io a figuras/ArquitecturaFirmware.pdf y descomenta:
+  % \includegraphics[width=0.92\textwidth]{ArquitecturaFirmware}
+  \caption{Arquitectura general de ejecución, interrupciones y módulos ensamblador del controlador.}
+  \label{fig:arquitectura_firmware}
+\end{figure}
 
 \section{Caracterización del motor y sintonización de controladores}
 
